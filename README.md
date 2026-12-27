@@ -8,3 +8,5 @@ Shows a cafe owner a customer scanning a table code and filling in a form for 10
 - `qr.js` makes the QR codes
 
 Live: https://janakrathi.com/cafe-demo/
+
+After a change, raise the `?v=` number in `index.html` and at the top of `app.js`, so phones fetch the new files.

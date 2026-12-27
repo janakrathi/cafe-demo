@@ -1,4 +1,4 @@
-import { MENU, CUSTOMERS, GROUPS, BILLS, PAIR, OFF, OFFER_COST } from './data.js';
+import { MENU, CUSTOMERS, GROUPS, BILLS, PAIR, OFF, OFFER_COST } from './data.js?v=3';
 
 const $ = (s) => document.querySelector(s);
 const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids.filter((k) => k != null)); return n; };
