@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+<title>Cafe rewards demo | Janak Rathi</title>
+<meta name="description" content="See a customer claim 10% off on their phone, and what the owner sees. A demo with made-up data.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#e6ece8">
+<meta property="og:title" content="Bring your cafe's customers back">
+<meta property="og:description" content="Try it as a customer, then see the owner's screen. A demo with made-up data.">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/geist.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="app.css">
+</head>
+<body data-view="customer">
+<header>
+  <div><h1>Bring customers back to <span data-cafe>Your Cafe</span></h1><p>Demo with made-up customers and sales</p></div>
+  <a href="card.html" id="card">Table card</a>
+</header>
+<nav class="views" aria-label="Choose a screen">
+  <button type="button" data-go="customer" aria-pressed="true">Customer's phone</button>
+  <button type="button" data-go="owner" aria-pressed="false">Owner's screen<i id="badge" hidden></i></button>
+</nav>
+<main>
+  <section class="customer" aria-labelledby="ct">
+    <h2 id="ct">What your customer sees</h2>
+    <div class="phone" id="phone" tabindex="-1">
+      <div class="top"><i class="face" aria-hidden="true"></i><b data-cafe>Your Cafe</b></div>
+      <div class="page">
+        <div id="main"></div>
+        <div id="msgs" role="log" aria-label="Messages from the cafe"></div>
+        <div id="need"></div>
+      </div>
+    </div>
+    <div class="skip" id="skip"></div>
+  </section>
+  <section class="owner" aria-labelledby="ot">
+    <h2 id="ot">What you see</h2>
+    <div class="tabs" role="tablist" aria-label="Owner's screen">
+      <button role="tab" id="t-week" aria-controls="panel" data-tab="week">This week</button>
+      <button role="tab" id="t-people" aria-controls="panel" data-tab="people">Customers</button>
+      <button role="tab" id="t-menu" aria-controls="panel" data-tab="menu">Menu</button>
+    </div>
+    <div id="panel" role="tabpanel" tabindex="-1"></div>
+  </section>
+</main>
+<footer><p>This is a demo. No real messages are sent, and nothing you type leaves this device.</p><p>Made by Janak Rathi, <a href="mailto:janakrathi7@gmail.com">janakrathi7@gmail.com</a></p></footer>
+<div class="toast" id="toast" role="status"></div>
+<script type="module" src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Table card | Cafe rewards demo</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<style>
+@font-face{font-family:Geist;src:url(fonts/geist.woff2) format("woff2");font-weight:400 600}
+*{box-sizing:border-box;margin:0}
+body{background:#e6ece8;color:#13201a;font:400 17px/1.45 Geist,"Segoe UI",system-ui,sans-serif;padding:24px 16px 40px;display:grid;justify-items:center;gap:22px}
+form{width:min(420px,100%);display:grid;gap:8px}
+label{font-weight:600}
+.row{display:flex;gap:8px}
+input{flex:1;min-width:0;height:48px;font:inherit;border:1.5px solid #83938a;border-radius:12px;padding:0 14px;background:#fff}
+button{min-height:48px;padding:0 20px;font:inherit;font-weight:500;border:0;border-radius:12px;background:#0c5c3d;color:#fff;cursor:pointer}
+button:hover{background:#084630}
+a{color:#0c5c3d;min-height:44px;display:inline-grid;align-items:center}
+:focus-visible{outline:3px solid #0c5c3d;outline-offset:2px}
+.card{width:min(420px,100%);aspect-ratio:105/148;background:#0c5c3d;color:#fff;border-radius:18px;padding:30px;display:flex;flex-direction:column;justify-content:space-between;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+.card p{font-size:19px;overflow-wrap:anywhere}
+h1{font-size:clamp(38px,11vw,50px);line-height:1.02;letter-spacing:-.045em;font-weight:600;margin-top:8px;text-wrap:balance}
+.low{display:grid;grid-template-columns:56% 1fr;gap:20px;align-items:end}
+.low svg{display:block;width:100%;border-radius:10px}
+.low p{font-size:19px;line-height:1.3}
+@page{size:A6;margin:0}
+@media print{body{padding:0;background:none;display:block}form,.back{display:none}.card{width:105mm;height:148mm;border-radius:0;padding:9mm}h1{font-size:12.500mm}.card p{font-size:4.800mm}}
+</style>
+</head>
+<body>
+<form id="f"><label for="n">Cafe name</label><div class="row"><input id="n" maxlength="40" autocomplete="off" placeholder="Your Cafe"><button type="submit">Print</button></div></form>
+<div class="card"><div><p id="who"></p><h1>10% off your next visit</h1></div><div class="low"><div id="code" role="img" aria-label="QR code that opens the form"></div><p>Scan with your phone camera and fill in the short form</p></div></div>
+<a class="back" id="back" href="./">Back to the demo</a>
+<script type="module">
+import { qrSvg } from './qr.js';
+const n = document.getElementById('n'), get = (id) => document.getElementById(id);
+n.value = (new URLSearchParams(location.search).get('name') || '').slice(0, 40);
+function show() {
+  const name = n.value.trim(), q = name ? '?name=' + encodeURIComponent(name) : '';
+  get('who').textContent = name || 'Your Cafe';
+  get('back').href = './' + q;
+  try { get('code').replaceChildren(qrSvg('https://janakrathi.com/cafe-demo/' + q)); n.setCustomValidity(''); }
+  catch { n.setCustomValidity('That name is too long for the code. Please shorten it.'); n.reportValidity(); }
+}
+n.oninput = show; show();
+get('f').onsubmit = (e) => { e.preventDefault(); print(); };
+</script>
+</body>
+</html>
