@@ -117,11 +117,14 @@ function drawWeek() {
     else { const i = el('input', { placeholder: 'Write a reply', maxLength: 200, ariaLabel: `Reply to ${a.from}`, value: a.draft || '', oninput: () => { a.draft = i.value; } }); li.append(el('form', { onsubmit: (e) => { e.preventDefault(); if (i.value.trim()) done(i.value.trim()); else i.focus(); } }, i, el('button', { className: 'btn', textContent: 'Send' }))); }
     return li;
   })) : el('p', { className: 'soft', textContent: 'Nothing is waiting for you.' });
+  const max = Math.max(...BILLS.map((b) => b[1])), read = el('p', { className: 'soft', ariaLive: 'polite', textContent: 'Tap a bar to see the number.' });
+  const bars = el('div', { className: 'hours' }, ...BILLS.map(([h, n], i) => { const b = el('button', { type: 'button', className: i === quiet || i === quiet + 1 ? 'quiet' : '', ariaLabel: `${hour(h)}: ${n} bills` }, el('i', { style: `--n:${n / max}` }), el('span', { textContent: h % 12 || 12 })); const show = () => { bars.querySelector('.on')?.classList.remove('on'); b.classList.add('on'); read.textContent = `${hour(h)} to ${hour(h + 1)}: ${n} bills on a usual weekday`; }; b.onclick = b.onmouseenter = b.onfocus = show; return b; }));
   const out = [el('h3', { textContent: asks.length ? `Leads and messages (${asks.length})` : 'Leads and messages' }), inbox, el('h3', { textContent: 'Your week' }),
     el('ul', { className: 'facts' }, fact(fresh, 'joined your list'), fact(back, 'customers came back'), fact(gone.length, "haven't been in for 30 days")),
     el('div', { className: 'do' }, el('p', {}, el('b', { textContent: 'Do one thing this week' }), `Send a "we miss you" offer to the ${people(can)} who agreed to get offers.`),
       el('button', { className: 'btn', type: 'button', textContent: 'See the offer', onclick: () => { group = 'away'; sent = draft = null; go('people'); } })),
-    el('p', { className: 'soft', style: 'margin-top:12px', textContent: 'You would get this report on WhatsApp every Monday.' })];
+    el('h3', { textContent: `Your quiet time is ${quietText}` }), el('p', { textContent: 'Send regulars 10% off for these two hours.' }), bars, el('div', { className: 'key soft' }, el('i'), 'Quietest two hours'), read,
+    el('p', { className: 'soft', style: 'margin-top:26px', textContent: 'You would get this report on WhatsApp every Monday.' })];
   return out;
 }
 
@@ -157,13 +160,10 @@ function drawMenu() {
   const out = el('output'), work = () => { const m = MENU.find((x) => x.name === raise.item); out.textContent = `${rs(m.sold * raise.by)} more profit a month`; };
   const pick = (label, opts, val, fn) => { const s = el('select', { ariaLabel: label, onchange: () => { fn(s.value); work(); } }, ...opts.map(([v, t]) => el('option', { value: v, textContent: t, selected: String(v) === String(val) }))); return s; };
   const try_ = el('div', { className: 'tip' }, el('p', {}, 'Raise ', pick('Item', MENU.map((m) => [m.name, m.name]), raise.item, (v) => { raise.item = v; }), ' by ', pick('Amount', [5, 10, 20].map((n) => [n, rs(n)]), raise.by, (v) => { raise.by = +v; })), el('p', {}, out, ', if you sell the same number.')); work();
-  const max = Math.max(...BILLS.map((b) => b[1])), read = el('p', { className: 'soft', ariaLive: 'polite', textContent: 'Tap a bar to see the number.' });
-  const bars = el('div', { className: 'hours' }, ...BILLS.map(([h, n], i) => { const b = el('button', { type: 'button', className: i === quiet || i === quiet + 1 ? 'quiet' : '', ariaLabel: `${hour(h)}: ${n} bills` }, el('i', { style: `--n:${n / max}` }), el('span', { textContent: h % 12 || 12 })); const show = () => { bars.querySelector('.on')?.classList.remove('on'); b.classList.add('on'); read.textContent = `${hour(h)} to ${hour(h + 1)}: ${n} bills on a usual weekday`; }; b.onclick = b.onmouseenter = b.onfocus = show; return b; }));
   return [el('h3', { textContent: `Your menu made ${rs(all)} profit last month` }), el('p', { className: 'soft', style: 'margin-bottom:18px', textContent: 'Before rent, staff and other bills. Item costs come from you.' }),
     el('div', { className: 'tablewrap' }, el('table', {}, el('thead', {}, head), el('tbody', {}, ...rows.map(tr)))),
     el('h3', { textContent: 'Try a small price change' }), try_,
-    el('h3', { textContent: 'Often bought together' }), el('p', { textContent: `${PAIR.together} of ${PAIR.of} people who bought a ${PAIR.a} also had a ${PAIR.b}. Sell them together for ${rs(PAIR.combo)} instead of ${rs(PAIR.apart)}, and offer it when someone orders just one.` }),
-    el('h3', { textContent: `Your quiet time is ${quietText}` }), el('p', { textContent: 'Send regulars 10% off for these two hours.' }), bars, el('div', { className: 'key soft' }, el('i'), 'Quietest two hours'), read];
+    el('h3', { textContent: 'Often bought together' }), el('p', { textContent: `${PAIR.together} of ${PAIR.of} people who bought a ${PAIR.a} also had a ${PAIR.b}. Sell them together for ${rs(PAIR.combo)} instead of ${rs(PAIR.apart)}, and offer it when someone orders just one.` })];
 }
 
 function draw() {
