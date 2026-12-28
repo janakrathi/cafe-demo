@@ -49,7 +49,7 @@ function makeAsk(c) {
   function answer(text) {
     let q = clean(text); if (!q.trim()) return say('Type a question first.'); for (const [a, b] of SAME) q = q.replace(a, b);
     const has = (r) => r.test(q), O = orders(), N = count(q);
-    const stockish = has(/\b(left|stock|inventory|run(ning|s)? out|runs? low|enough|buy|restock|purchase|supplier|how long|last long|will last|used in|make with|made with|finish\w*)\b/) || has(/\b(which|what) (dish|dishes|items?) (use|uses|have|has|contain\w*|need)\b/) || has(/\b(need|have) to order\b|\border (more|list)\b|\bto order (today|tomorrow|now)\b|\bshould (i|we) order\b/);
+    const people = has(/\b(people|customers?|guests?|they) (usually |often |mostly )?buy\b/); const stockish = !people && (has(/\b(left|stock|inventory|run(ning|s)? out|runs? low|enough|buy|restock|purchase|supplier|how long|last long|will last|used in|make with|made with|finish\w*)\b/) || has(/\b(which|what) (dish|dishes|items?) (use|uses|have|has|contain\w*|need)\b/) || has(/\b(need|have) to order\b|\border (more|list)\b|\bto order (today|tomorrow|now)\b|\bshould (i|we) order\b/) || (has(/\b(do|does) (we|i|you) (still )?have\b|\bis there\b|\bdo (we|i) need\b/) && findStock(q).length > 0));
     // Tables and people
     const tb = q.match(/\btable (?:no |number )?(\d+)\b/);
     if (tb) { const t = byTable(O).find((x) => x.table === 'Table ' + tb[1]); if (!t) return say(`Table ${tb[1]} has no orders today.`, [], { tab: 'orders' }); const p = c.askFor(t.items); return say(`${t.table} ordered ${rs(t.total)} so far.${p ? ` Ask if they want ${short(p.b)}.` : ''}`, rows(Object.entries(t.items), ([n, x]) => [n, x]), { tab: 'orders' }); }
