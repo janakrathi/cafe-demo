@@ -233,6 +233,22 @@ function show(title, sub, ...kids) {
 sheet.onclose = () => { document.documentElement.classList.remove('still'); const d = from?.dataset?.dish || from?.dataset?.stock; (d ? $(`[data-dish="${CSS.escape(d)}"],[data-stock="${CSS.escape(d)}"]`) : from)?.focus?.({ preventScroll: true }); };
 sheet.onclick = (e) => { if (e.target === sheet) sheet.close(); };
 
+/* ---------- Ask ---------- */
+const answer = makeAsk({ DISHES, STOCK, YEAR, PEOPLE, PAIRS, MONTHS, DO, season, back, rs, plural, list, short, low, cap, sum, soldOf, beforeOf, trendOf, priceOf, costOf, gainOf, leftOf, daysOf, lasts, unit, daily, zone, inZone, orderQty, dishesWith, advice, verdict, bump, byHour, between, pairAt, orders, byTable, askFor, nowOf, plan });
+const EXAMPLES = ['What should I order today?', 'Which dish makes the most money?', 'How much milk is left?', 'What will sell in summer?', 'When are we busiest?', 'What do people order together?', 'Which dishes should I remove?', 'How is Tadka Maggi doing?'];
+const asked = [];
+function openAsk() {
+  const log = el('div', { className: 'log', aria: { live: 'polite' } }), input = el('input', { id: 'q', type: 'text', autocomplete: 'off', maxLength: 200, enterKeyHint: 'send', placeholder: 'Type your question', aria: { label: 'Your question' } });
+  const item = ({ q, a }) => el('article', {}, el('h3', { textContent: q }), el('p', { textContent: a.text }), a.rows.length ? el('ul', { className: 'pairs' }, a.rows.map(([x, y]) => el('li', {}, el('span', { textContent: x }), y === '' ? null : el('b', { textContent: y })))) : null,
+    a.go ? btn(a.go.dish ? `Open ${short(a.go.dish.name)}` : a.go.stock ? `Open ${low(STOCK[a.go.stock][0])}` : `Open ${cap(a.go.tab || 'dishes')}`, () => { if (a.go.dish) return open(a.go.dish); if (a.go.stock) return openStock(a.go.stock); sheet.close(); if (a.go.show) dishView = { show: a.go.show, q: '', sort: 'sold' }; go(a.go.tab || 'dishes'); }, 'link') : null);
+  const ask = (q) => { q = q.trim(); if (!q) { input.focus(); return; } measure(); asked.push({ q, a: answer(q) }); input.value = ''; log.append(item(asked.at(-1))); log.lastChild.scrollIntoView({ block: 'start' }); };
+  show('Ask AI', 'Anything about your sales, dishes, stock, hours, tables or regulars.', el('div', { className: 'examples' }, EXAMPLES.map((q) => btn(q, () => ask(q), ''))), el('p', { className: 'soft small', textContent: 'Demo: answers are matched from the sample numbers on this device. Your version would use AI on your real orders.' }), log);
+  for (const x of asked) log.append(item(x));
+  sheet.append(el('form', { className: 'askform', onsubmit: (e) => { e.preventDefault(); ask(input.value); } }, input, el('button', { className: 'btn', textContent: 'Ask' })));
+  if (asked.length) log.lastChild.scrollIntoView({ block: 'start' }); if (matchMedia('(hover:hover)').matches) input.focus(); else $('.btn', sheet).focus({ preventScroll: true });
+}
+$('#ask').onclick = openAsk;
+
 /* ---------- Stock ---------- */
 function copy(t) {
   const old = () => { const a = el('textarea', { value: t, className: 'off' }); document.body.append(a); a.select(); const ok = document.execCommand('copy'); a.remove(); toast(ok ? 'List copied' : 'Could not copy on this device'); };
@@ -267,6 +283,6 @@ function draw() {
 }
 function go(to) { if (ahead !== null && (to === 'orders' || to === 'stock')) return look(null, to); tab = to; building = null; draw(); scrollTo(0, 0); main.focus({ preventScroll: true }); }
 document.querySelectorAll('nav [data-tab]').forEach((b) => { b.onclick = () => go(b.dataset.tab); });
-$('#reset').onclick = () => { const was = saved; saved = fresh(); dishView = { show: 'all', q: '', sort: 'sold' }; orderView = 'list'; save(); if (ahead !== null) return look(null); go('today'); toast('Back to the start', () => { saved = was; save(); }); };
+$('#reset').onclick = () => { const was = saved; saved = fresh(); dishView = { show: 'all', q: '', sort: 'sold' }; orderView = 'list'; asked.length = 0; save(); if (ahead !== null) return look(null); go('today'); toast('Back to the start', () => { saved = was; save(); }); };
 draw();
 })(null);

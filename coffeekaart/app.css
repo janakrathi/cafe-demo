@@ -26,6 +26,9 @@ nav button{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 14p
 nav button:hover{color:var(--light)}
 nav [aria-current]{background:#3b302a;color:var(--light)}
 nav button:focus-visible{outline-color:var(--light)}
+.askbtn{flex:none;min-height:44px;padding:0 18px;border:0;border-radius:11px;background:var(--light);color:var(--ink);font-weight:600}
+.askbtn:hover{background:#fff}
+.askbtn:focus-visible{outline-color:var(--light)}
 nav svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round;stroke-linecap:round}
 main{max-width:920px;margin:auto;padding:34px 24px 24px;min-height:70svh}
 footer{max-width:920px;margin:auto;padding:30px 24px 34px;color:var(--soft);font-size:14px;display:grid;gap:6px}
@@ -168,6 +171,17 @@ main .bars i{max-width:38px}
 .facts div:first-child{border-top:0}
 .facts dt{color:var(--soft)}
 .facts dd{margin:0;font-weight:600;text-align:right}
+.examples{display:flex;flex-wrap:wrap;gap:8px}
+.examples button{min-height:44px;padding:8px 14px;border:0;border-radius:11px;background:var(--wash);font-weight:500;text-align:left}
+.examples button:hover{background:#ebe7e4}
+.examples+p{margin-top:12px}
+.log article{padding:22px 0 8px;scroll-margin-top:4px}
+.body .log h3{margin:0 0 6px}
+.log article+article{border-top:1px solid var(--line)}
+.log .pairs{margin-top:8px}
+.log .pairs li{padding:9px 0}
+.log .pairs b{white-space:normal;text-align:right}
+.askform{display:flex;gap:10px;padding:14px 26px calc(14px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}
 .edit{margin-top:26px;border-top:1px solid var(--line)}
 .edit summary{min-height:52px;display:flex;align-items:center;font-weight:550;color:var(--wood);text-decoration:underline;text-underline-offset:3px}
 .edit form{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
@@ -180,7 +194,10 @@ main .bars i{max-width:38px}
 
 @media(max-width:700px){
   h1{font-size:26px}
-  .bar{padding:0 18px;height:54px}
+  .bar{padding:0 18px;height:60px;gap:12px}
+  .demo{font-size:14px}
+  .askbtn{padding:0 14px}
+  .askform{padding-inline:18px}
   main{padding:22px 18px 20px}
   footer{padding:24px 18px 100px}
   nav{position:fixed;inset:auto 0 0;background:var(--ink);gap:0;padding:6px 8px calc(6px + env(safe-area-inset-bottom));z-index:6}

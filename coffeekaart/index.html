@@ -9,22 +9,23 @@
 <meta name="theme-color" content="#211a17">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="preload" href="geist.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="app.css?v=2">
+<link rel="stylesheet" href="app.css?v=3">
 </head>
 <body>
-<header><div class="bar"><b class="name">coffeekaart</b><span class="demo">Demo, sample numbers</span>
+<header><div class="bar"><b class="name">coffeekaart</b><span class="demo">Sample numbers</span>
   <nav aria-label="Main">
     <button type="button" data-tab="today"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.5 12 5l8 6.5V20h-5.5v-5h-5v5H4z"/></svg>Today</button>
     <button type="button" data-tab="orders"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5h12v17l-3-2-3 2-3-2-3 2zM9 8.5h6M9 12.5h6"/></svg>Orders</button>
     <button type="button" data-tab="dishes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h13v4.5A5.5 5.5 0 0 1 11.500 19h-2A5.500 5.500 0 0 1 4 13.500zM17 10.500h1.500a2.250 2.250 0 0 1 0 4.500H17M8 3v2.500M12.500 3v2.500"/></svg>Dishes</button>
     <button type="button" data-tab="stock"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8l8-4 8 4v8.500l-8 4-8-4zM4 8l8 4 8-4M12 12v8.500"/></svg>Stock</button>
-  </nav></div>
+  </nav><button type="button" class="askbtn" id="ask">Ask AI</button></div>
 </header>
 <main id="main" tabindex="-1"></main>
 <footer><p>Demo for Coffeekaart. The menu and prices are from your Zomato page. Sales, costs, stock and customers are samples. The advice here follows simple rules on those samples. Your own version would use AI on your real orders. What you type stays on this device.</p><p>Made by Janak Rathi <button type="button" class="link" id="reset">Start the demo again</button></p></footer>
 <dialog id="sheet" aria-labelledby="sheet-t"></dialog>
 <div id="toast" role="status"></div>
 <script src="data.js?v=2"></script>
-<script src="app.js?v=2"></script>
+<script src="ask.js?v=1"></script>
+<script src="app.js?v=3"></script>
 </body>
 </html>
