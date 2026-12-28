@@ -38,6 +38,14 @@ const gainOf = (d) => priceOf(d) - costOf(d);
 const soldOf = (d) => sum(d.weeks.slice(-4)) + mine(d), beforeOf = (d) => sum(d.weeks.slice(-8, -4));
 const trendOf = (d) => { const b = beforeOf(d); return b < 12 ? 0 : Math.round((soldOf(d) / b - 1) * 100); };
 
+/* ---------- Hours ---------- */
+const hourName = (h) => `${h % 12 || 12} ${h % 24 < 12 ? 'am' : 'pm'}`;
+const between = (a, b) => (a % 24 < 12) === (b % 24 < 12) ? `${a % 12 || 12} to ${hourName(b)}` : `${hourName(a)} to ${hourName(b)}`;
+// How many of a dish sell in each hour of a normal day, 8 am to 11 pm
+const inPeak = (d, h) => { const [, a, b, half] = d.peak.match(/(\d+) to (\d+) (am|pm)/), up = half === 'pm' ? 12 : 0; return h >= +a + up && h < +b + up; };
+const byHour = (d) => { const w = HOURS.map((x, i) => x * (inPeak(d, i + 8) ? 3 : 1)), all = sum(w), day = sum(d.weeks.slice(-4)) / 28; return w.map((x) => x / all * day); };
+const pairAt = (H, from, to, sign) => { let at = from; for (let h = from; h <= to; h++) if ((H[h - 8] + H[h - 7] - H[at - 8] - H[at - 7]) * sign > 0) at = h; return at; };
+
 /* ---------- Stock ---------- */
 const daily = Object.fromEntries(Object.keys(STOCK).map((k) => [k, sum(DISHES.map((d) => (d.uses[k] || 0) * sum(d.weeks.slice(-4)))) / 28]));
 const whole = (k) => /pcs|slices|packs|bunch/.test(STOCK[k][1]);
@@ -107,8 +115,19 @@ const chips = (label, items, now, pick) => el('div', { className: 'chips', role:
 const clock = (t) => new Date(t).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', hour12: true });
 const count = (items) => { const o = {}; for (const i of items) o[i] = (o[i] || 0) + 1; return o; };
 const total = (items) => sum(Object.entries(items).map(([n, q]) => priceOf(dish.get(n)) * q));
-const orders = () => [...saved.orders.map((o) => ({ ...o, mine: true })), ...TODAY.map(([m, who, items]) => ({ at: +NOW - m * 6e4, who, items: count(items), total: sum(items.map((i) => dish.get(i).menuPrice)) }))].sort((a, b) => b.at - a.at);
+const orders = () => [...saved.orders.map((o) => ({ ...o, mine: true })), ...TODAY.map(([m, who, items], i) => ({ table: ['Table 3', 'Table 6', 'Table 1', 'Table 4', 'Table 8', 'Table 2', 'Takeaway', 'Table 5', 'Table 7', 'Takeaway', 'Takeaway', 'Takeaway'][i], at: +NOW - m * 6e4, who, items: count(items), total: sum(items.map((i) => dish.get(i).menuPrice)) }))].sort((a, b) => b.at - a.at);
 const words = (items) => Object.entries(items).map(([n, q]) => (q > 1 ? `${q} ` : '') + n).join(', ');
+
+// Bars you can tap. words(n, i) gives the label and the line shown under the chart
+const bars = (values, strong, words, info) => { const max = Math.max(...values) || 1; return el('div', { className: 'bars' }, values.map((n, i) => el('button', { type: 'button', className: strong(i) ? 'strong' : '', aria: { label: words(n, i)[0] }, onclick: (e) => { info.textContent = words(n, i)[1]; for (const x of e.currentTarget.parentNode.children) x.classList.toggle('on', x === e.currentTarget); } }, el('i', { style: `height:${Math.max(2, n / max * 100)}%` })))); };
+const hourAxis = () => el('div', { className: 'hours', aria: { hidden: 'true' } }, HOURS.map((_, i) => el('span', { textContent: (i + 8) % 3 ? '' : hourName(i + 8) })));
+function hoursChart() {
+  const each = DISHES.map((d) => [d, byHour(d)]), H = HOURS.map((_, i) => sum(each.map(([, h]) => h[i]))), top = (i) => list([...each].sort((a, b) => b[1][i] - a[1][i]).slice(0, 3).map(([d]) => d.name.replace(/ \(.*/, '')));
+  const busy = pairAt(H, 8, 22, 1), quiet = pairAt(H, 12, 20, -1), info = el('p', { className: 'soft', aria: { live: 'polite' }, textContent: 'Tap an hour to see what sells then.' });
+  return [el('h2', { textContent: 'Your busy hours' }), el('p', { className: 'lead', textContent: `Busiest from ${between(busy, busy + 2)}. In the afternoon it is quietest from ${between(quiet, quiet + 2)}, a good time to prepare or run a small offer.` }),
+    bars(H, (i) => i + 8 === busy || i + 7 === busy, (n, i) => [`${between(i + 8, i + 9)}: about ${Math.round(n)} dishes`, `${between(i + 8, i + 9)}: about ${plural(Math.round(n), 'dish', 'dishes')}. Mostly ${top(i)}.`], info), hourAxis(), info,
+    el('p', { className: 'soft small', textContent: 'Dishes sold each hour on a normal day, from the last 4 weeks.' })];
+}
 
 /* ---------- Today ---------- */
 function plan() {
@@ -130,39 +149,51 @@ function drawToday() {
   const others = [[4, 'Summer'], [7, 'Monsoon'], [11, 'Winter']].filter(([, n]) => n !== season);
   return [ahead === null ? head(NOW.toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' }), '', btn('New order', startOrder)) : head(`${MONTHS[ahead]} ${NOW.getFullYear()}`, 'What the advice would be then, if you sell like last year.', btn('Back to today', () => look(null))),
     ahead !== null ? null : el('dl', { className: 'nums' }, el('div', {}, el('dt', { textContent: 'Sales so far' }), el('dd', { textContent: rs(sum(O.map((o) => o.total))) })), el('div', {}, el('dt', { textContent: 'Orders' }), el('dd', { textContent: O.length })), el('div', { className: 'wide' }, el('dt', { textContent: 'Most ordered' }), el('dd', { className: 'txt', textContent: top[0].replace(/ \(.*/, '') }))),
-    el('h2', { textContent: ahead !== null ? 'What to do then' : open_.length ? 'What to do today' : 'All done for today' }),
-    el('ul', { className: 'todo' }, P.map((p) => { const on = !!saved.done[p.id]; return el('li', { className: on ? 'done' : '' }, el('button', { type: 'button', className: 'tick', aria: { pressed: on, label: `Done: ${p.title}` }, data: { tick: p.id }, onclick: () => { saved.done[p.id] = !on; save(); draw(); $(`[data-tick="${CSS.escape(p.id)}"]`)?.focus({ preventScroll: true }); } }, on ? '✓' : ''), el('div', {}, el('h3', { textContent: p.title }), on ? null : [el('p', { textContent: p.text }), btn(p.go[0], p.go[1], 'link')])); })),
+    ahead === null ? hoursChart() : null,
     el('h2', { textContent: `${season} at your cafe` }), el('ul', { className: 'pairs' }, row('Hot coffee and tea', change('hot')), row('Cold coffee, shakes and mocktails', change('cold'))),
     el('p', { className: 'soft', textContent: `Last 4 weeks against the 4 weeks before. Get ready to switch the board in ${back}.` }),
-    el('h2', { textContent: 'Look ahead' }), el('div', { className: 'acts' }, others.map(([m, n]) => btn(`See ${n.toLowerCase()}`, () => look(m), 'btn alt')))];
+    el('h2', { textContent: 'Look ahead' }), el('div', { className: 'acts' }, others.map(([m, n]) => btn(`See ${n.toLowerCase()}`, () => look(m), 'btn alt'))),
+    el('h2', { textContent: ahead !== null ? 'What to do then' : open_.length ? 'What to do today' : 'All done for today' }),
+    el('ul', { className: 'todo' }, P.map((p) => { const on = !!saved.done[p.id]; return el('li', { className: on ? 'done' : '' }, el('button', { type: 'button', className: 'tick', aria: { pressed: on, label: `Done: ${p.title}` }, data: { tick: p.id }, onclick: () => { saved.done[p.id] = !on; save(); draw(); $(`[data-tick="${CSS.escape(p.id)}"]`)?.focus({ preventScroll: true }); } }, on ? '✓' : ''), el('div', {}, el('h3', { textContent: p.title }), on ? null : [el('p', { textContent: p.text }), btn(p.go[0], p.go[1], 'link')])); }))];
 }
 
 /* ---------- Orders ---------- */
-function startOrder() { if (ahead !== null) return look(null); building = { items: {}, who: '', q: '', group: '' }; tab = 'orders'; draw(); scrollTo(0, 0); }
+function startOrder(table) { if (ahead !== null) return look(null); building = { table: typeof table === 'string' ? table : '', items: {}, who: '', q: '', group: '' }; tab = 'orders'; draw(); scrollTo(0, 0); }
 function drawOrders() {
   if (building) return drawBuilder();
   const O = orders();
-  const view = chips('Show', [['list', 'Today', O.length], ['people', 'By customer', PEOPLE.length]], orderView, (k) => { orderView = k; });
+  const cards = byTable(O), view = chips('Show', [['list', 'Tables', cards.length], ['together', 'Ordered together'], ['people', 'By customer', PEOPLE.length]], orderView, (k) => { orderView = k; });
   if (orderView === 'people') return [head('Orders', 'What each customer likes to order.', btn('New order', startOrder)), view, el('ul', { className: 'rows' }, PEOPLE.map(([who, n, ago, usual]) => { const own = saved.orders.filter((o) => o.who === who); return el('li', {}, el('details', {}, el('summary', {}, el('b', { textContent: who }), el('span', { className: 'soft', textContent: list(usual.map((u) => u.replace(/ \(.*/, ''))) }), el('span', { className: 'r soft', textContent: plural(n + own.length, 'order') })),
-    el('div', { className: 'more' }, own.map((o) => el('p', { textContent: `Today, ${clock(o.at)}: ${words(o.items)}` })), el('p', { textContent: own.length || ago === 0 ? `Was here today.` : ago === 1 ? 'Last here yesterday.' : `Last here ${ago} days ago.` }), el('p', { textContent: `Usually has ${list(usual)}. Next time, suggest ${suggest(usual)}.` })))); }))];
-  return [head('Orders', 'Every order is saved, and its ingredients come off your stock.', btn('New order', startOrder)), view, el('ul', { className: 'rows' }, O.map((o) => el('li', { className: 'order' + (o.mine ? ' new' : '') }, el('div', {}, el('b', { textContent: words(o.items) }), el('span', { className: 'soft', textContent: `${clock(o.at)}${o.who ? ', ' + o.who : ''}` })), el('span', { className: 'r', textContent: rs(o.total) }), o.mine ? btn('Remove', () => { const i = saved.orders.findIndex((x) => x.at === o.at), [gone] = saved.orders.splice(i, 1); save(); draw(); toast('Order removed and stock put back', () => { saved.orders.splice(i, 0, gone); save(); }); }, 'link') : null)))];
+    el('div', { className: 'more' }, own.map((o) => el('p', { textContent: `Today, ${clock(o.at)}, ${o.table || 'Takeaway'}: ${words(o.items)}` })), el('p', { textContent: own.length || ago === 0 ? `Was here today.` : ago === 1 ? 'Last here yesterday.' : `Last here ${ago} days ago.` }), el('p', { textContent: `Usually has ${list(usual)}. Next time, suggest ${suggest(usual)}.` })))); }))];
+  if (orderView === 'together') return [head('Orders', 'What people order together, so the waiter knows what to ask.', btn('New order', startOrder)), view, el('ul', { className: 'rows together' }, PAIRS.slice(0, 12).map((p) => el('li', {}, el('div', {}, el('b', { textContent: `${short(p.a)} and ${short(p.b)}` }), el('span', { className: 'soft', textContent: `When they order ${short(p.a)}, ask: “Would you like ${short(p.b)} with it?”` })), el('span', { className: 'r soft', textContent: `${p.n} times` })))), el('p', { className: 'soft small', textContent: 'Times ordered together in the last 4 weeks.' })];
+  return [head('Orders', 'Each table, and everything it ordered. Ingredients come off your stock.', btn('New order', startOrder)), view, el('div', { className: 'tables' }, cards.map((c) => { const ask = askFor(c.items); return el('article', { className: c.mine.length ? 'mine' : '' }, el('div', { className: 'th' }, el('h2', { textContent: c.table }), el('b', { textContent: rs(c.total) })), el('p', { className: 'soft', textContent: `${clock(c.at)}${c.who ? ', ' + c.who : ''}` }), el('ul', { className: 'pairs' }, Object.entries(c.items).map(([n, q]) => el('li', {}, el('span', { textContent: n }), el('b', { textContent: q })))), ask ? el('p', { className: 'ask', textContent: `Ask if they want ${short(ask.b)}` }) : null,
+    el('div', { className: 'acts' }, c.table === 'Takeaway' ? null : btn('Add to this table', () => { startOrder(c.table); }, 'link'), c.mine.length ? btn('Remove last order', () => { const last = c.mine[0].at, i = saved.orders.findIndex((x) => x.at === last), [gone] = saved.orders.splice(i, 1); save(); draw(); toast('Order removed and stock put back', () => { saved.orders.splice(i, 0, gone); save(); }); }, 'link') : null)); }))];
 }
+const TABLES = ['Table 1', 'Table 2', 'Table 3', 'Table 4', 'Table 5', 'Table 6', 'Table 7', 'Table 8', 'Takeaway'];
+const short = (n) => n.replace(/ \(.*/, '');
+// Everything a table ordered goes on one card. Each takeaway is its own card
+function byTable(O) { const m = new Map(); for (const o of O) { const t = o.table || 'Takeaway', k = t === 'Takeaway' ? t + o.at : t, c = m.get(k) || { table: t, at: o.at, who: '', items: {}, total: 0, mine: [] }; for (const [n, q] of Object.entries(o.items)) c.items[n] = (c.items[n] || 0) + q; c.total += o.total; c.who = c.who || o.who; if (o.mine) c.mine.push(o); m.set(k, c); } return [...m.values()]; }
+// Pairs people often order together, most often first (sample)
+const PAIRS = (() => { const m = new Map(), put = (a, b, x) => { const k = [a.name, b.name].sort().join('|'); if (a !== b && !m.has(k)) m.set(k, { a: a.name, b: b.name, n: Math.round(Math.min(soldOf(a), soldOf(b)) * x) }); }; for (const p of PEOPLE) put(dish.get(p[3][0]), dish.get(p[3][1]), .3 + .12 * hash(p[0])); for (const d of DISHES) put(d, dish.get(d.pair), .2 + .18 * hash(d.name + 'p')); return [...m.values()].filter((p) => p.n > 0).sort((x, y) => y.n - x.n); })();
+function askFor(items) { for (const p of PAIRS) { if (items[p.a] && !items[p.b]) return p; if (items[p.b] && !items[p.a]) return { a: p.b, b: p.a, n: p.n }; } return null; }
 function suggest(usual) { const have = new Set(usual), pick = usual.map((u) => dish.get(dish.get(u).pair)).find((d) => d && !have.has(d.name) && d.season !== offSeason) || DISHES.filter((d) => verdict(d) === 'promote' && !have.has(d.name)).sort((a, b) => gainOf(b) - gainOf(a))[0]; return pick.name; }
 function drawBuilder() {
-  const b = building, n = sum(Object.values(b.items)), known = PEOPLE.find((p) => p[0].toLowerCase() === b.who.trim().toLowerCase());
+  const b = building, n = sum(Object.values(b.items)), ask = n ? askFor(b.items) : null, known = PEOPLE.find((p) => p[0].toLowerCase() === b.who.trim().toLowerCase());
   const add = (name, by) => { b.items[name] = Math.max(0, (b.items[name] || 0) + by); if (!b.items[name]) delete b.items[name]; draw(); };
   const q = b.q.trim().toLowerCase(), found = DISHES.filter((d) => q ? (d.name + ' ' + d.group).toLowerCase().includes(q) : !b.group || d.group === b.group).sort((x, y) => q || b.group ? 0 : soldOf(y) - soldOf(x)).slice(0, q || b.group ? 40 : 12);
   return [el('div', { className: 'head' }, el('h1', { textContent: 'New order' }), btn('Cancel', () => { building = null; draw(); }, 'btn alt')),
+    chips('Table', TABLES.map((t) => [t, t]), b.table, (k) => { b.table = k; }),
     el('label', { className: 'field' }, 'Customer, if you know them', el('input', { id: 'who', value: b.who, autocomplete: 'off', maxLength: 40, placeholder: 'For example: Aarav M.', oninput: (e) => { b.who = e.target.value; draw(); } })),
     known ? el('p', { className: 'note' }, `${known[0]} usually has ${list(known[3])}. `, btn('Add both', () => { for (const i of known[3]) b.items[i] = (b.items[i] || 0) + 1; draw(); }, 'link')) : null,
+    ask ? el('p', { className: 'note' }, `People often have ${short(ask.b)} with ${short(ask.a)}. Ask them. `, btn(`Add ${short(ask.b)}`, () => add(ask.b, 1), 'link')) : null,
     el('label', { className: 'field' }, 'Find a dish', el('input', { id: 'find', type: 'search', value: b.q, autocomplete: 'off', placeholder: 'Type maggi, latte, burger…', oninput: (e) => { b.q = e.target.value; draw(); } })),
     q ? null : chips('Part of the menu', [['', 'Most ordered'], ...GROUPS.map((g) => [g.name, g.name])], b.group, (k) => { b.group = k; }),
     el('ul', { className: 'rows pick' }, found.map((d) => { const have = b.items[d.name] || 0, out = Object.keys(d.uses).filter((k) => leftOf(k) < d.uses[k]); return el('li', {}, el('div', {}, el('b', { textContent: d.name }), el('span', { className: 'soft', textContent: out.length ? `No ${low(STOCK[out[0]][0])} left` : rs(priceOf(d)) })), el('div', { className: 'step' }, have ? [el('button', { type: 'button', textContent: '−', aria: { label: `One less ${d.name}` }, data: { less: d.name }, onclick: () => add(d.name, -1) }), el('output', { textContent: have })] : null, el('button', { type: 'button', className: 'plus', textContent: '+', aria: { label: `Add ${d.name}` }, data: { add: d.name }, onclick: () => add(d.name, 1) }))); }), found.length ? null : el('li', { className: 'soft', textContent: 'No dish with that name.' })),
-    el('div', { className: 'dock' }, el('div', {}, el('b', { textContent: n ? rs(total(b.items)) : 'Nothing added yet' }), n ? el('span', { textContent: words(b.items) }) : null), el('button', { type: 'button', className: 'btn', disabled: !n, textContent: 'Save order', id: 'saveorder', onclick: saveOrder }))];
+    el('div', { className: 'dock' }, el('div', {}, el('b', { textContent: n ? rs(total(b.items)) : 'Nothing added yet' }), n ? el('span', { textContent: words(b.items) }) : null), el('button', { type: 'button', className: 'btn', disabled: !n || !b.table, textContent: n && !b.table ? 'Choose a table' : 'Save order', id: 'saveorder', onclick: saveOrder }))];
 }
 function saveOrder() {
   const b = building, uses = {}; for (const [n, q] of Object.entries(b.items)) for (const [k, u] of Object.entries(dish.get(n).uses)) uses[k] = (uses[k] || 0) + u * q;
-  const o = { at: Date.now(), who: b.who.trim(), items: b.items, uses, total: total(b.items) }; saved.orders.unshift(o); save(); building = null; orderView = 'list'; draw(); scrollTo(0, 0); main.focus({ preventScroll: true });
+  const o = { at: Date.now(), table: b.table, who: b.who.trim(), items: b.items, uses, total: total(b.items) }; saved.orders.unshift(o); save(); building = null; orderView = 'list'; draw(); scrollTo(0, 0); main.focus({ preventScroll: true });
   const top = Object.entries(uses).sort((x, y) => daysOf(x[0]) - daysOf(y[0])).slice(0, 3).map(([k, u]) => `${unit(k, u)} ${low(STOCK[k][0])}`);
   toast(`Saved. Took ${list(top)} off your stock.`, () => { saved.orders = saved.orders.filter((x) => x.at !== o.at); save(); });
 }
@@ -179,16 +210,18 @@ function drawDishes() {
     el('p', { className: 'soft', textContent: 'Sold and made are for the last 4 weeks. Made is after ingredients, before rent and staff.' })];
 }
 function open(d) {
-  const a = advice(d), max = Math.max(...d.weeks, 1), week = (i) => { const t = new Date(+NOW - (11 - i) * 7 * DAY - 6 * DAY); return t.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }); };
+  const a = advice(d), week = (i) => { const t = new Date(+NOW - (11 - i) * 7 * DAY - 6 * DAY); return t.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }); };
   const ymax = Math.max(...YEAR[d.season]), info = el('p', { className: 'soft small', aria: { live: 'polite' }, textContent: `${d.weeks.at(-1)} sold in the last 7 days. Tap a bar for any week.` });
+  const dayInfo = el('p', { className: 'soft small', aria: { live: 'polite' }, textContent: `Busiest from ${d.peak}. Tap a bar for any hour.` });
   const field = (label, k, val) => el('label', { className: 'field' }, label, el('input', { type: 'number', min: 1, max: 5000, inputMode: 'numeric', value: val, name: k }));
   const L = Object.keys(d.uses).sort((x, y) => daysOf(x) - daysOf(y));
   show(d.name, `${rs(priceOf(d))}, ${d.group.toLowerCase()}`,
     el('section', { className: 'advice ' + a.v }, el('h3', { textContent: DO[a.v] }), el('p', { textContent: a.todo })),
     el('h3', { textContent: 'Why' }), el('ul', { className: 'why' }, a.why.map((t) => el('li', { textContent: t }))),
-    el('h3', { textContent: 'Sold each week, last 12 weeks' }), el('div', { className: 'bars' }, d.weeks.map((n, i) => el('button', { type: 'button', aria: { label: `Week from ${week(i)}: ${n} sold` }, onclick: (e) => { info.textContent = `${n} sold in the week from ${week(i)}.`; for (const x of e.currentTarget.parentNode.children) x.classList.toggle('on', x === e.currentTarget); } }, el('i', { style: `height:${Math.max(2, n / max * 100)}%` })))), info,
+    el('h3', { textContent: 'Sold each week, last 12 weeks' }), bars(d.weeks, (i) => i === 11, (n, i) => [`Week from ${week(i)}: ${n} sold`, `${n} sold in the week from ${week(i)}.`], info), info,
+    el('h3', { textContent: 'When it sells in the day' }), bars(byHour(d), (i) => inPeak(d, i + 8), (n, i) => { const m = Math.round(n * 28); return [`${between(i + 8, i + 9)}: ${m} sold in 4 weeks`, `${between(i + 8, i + 9)}: ${m} sold in 4 weeks.`]; }, dayInfo), hourAxis(), dayInfo,
     el('h3', { textContent: 'When it sells in the year' }), el('div', { className: 'year', role: 'img', aria: { label: `Best months: ${list(MONTHS.filter((_, m) => YEAR[d.season][m] >= ymax * .85))}` } }, YEAR[d.season].map((f, m) => el('span', { className: m === NOW.getMonth() ? 'now' : '' }, el('i', { style: `opacity:${(.12 + .88 * ((f - .5) / (ymax - .5))).toFixed(2)}` }), MONTHS[m][0]))), el('p', { className: 'soft small', textContent: d.season === 'all' ? 'Steady all year.' : 'Darker means more sold.' }),
-    el('h3', { textContent: 'Who orders it' }), el('dl', { className: 'facts' }, [['Busiest', d.peak], ['Often with', d.pair], ['By regulars', `${d.regular} of every 100`]].map(([k, v]) => el('div', {}, el('dt', { textContent: k }), el('dd', { textContent: v })))),
+    el('h3', { textContent: 'Who orders it' }), el('dl', { className: 'facts' }, [['Often with', d.pair], ['By regulars', `${d.regular} of every 100`]].map(([k, v]) => el('div', {}, el('dt', { textContent: k }), el('dd', { textContent: v })))),
     el('h3', { textContent: 'What it needs' }), el('ul', { className: 'pairs' }, L.map((k) => el('li', { className: zone(k) }, el('span', { textContent: `${STOCK[k][0]}, ${unit(k, d.uses[k])} each` }), el('b', { textContent: lasts(k) })))),
     el('details', { className: 'edit' }, el('summary', { textContent: 'Change price or cost' }), el('form', { onsubmit: (e) => { e.preventDefault(); const f = Object.fromEntries(new FormData(e.target)), p = Math.round(+f.price), c = Math.round(+f.cost); if (!(p > 0 && c > 0 && c < p)) { toast('The price must be more than the cost'); return; } const was = [saved.price[d.name], saved.cost[d.name]]; saved.price[d.name] = p; saved.cost[d.name] = c; save(); draw(); open(d); toast(`${d.name} is now ${rs(p)}`, () => { [saved.price[d.name], saved.cost[d.name]] = was; for (const o of [saved.price, saved.cost]) if (o[d.name] === undefined) delete o[d.name]; save(); sheet.close(); }); } }, field('Price, ₹', 'price', priceOf(d)), field('Ingredients cost you, ₹', 'cost', costOf(d)), el('button', { className: 'btn', textContent: 'Save' }))));
 }

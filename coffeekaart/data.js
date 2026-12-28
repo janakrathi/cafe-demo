@@ -49,6 +49,8 @@ const GROUPS = [
 ];
 // How each kind of dish usually moves over a year, January to December (sample)
 const YEAR = { hot: [1.35, 1.15, .9, .72, .62, .62, .82, .88, .86, 1, 1.2, 1.4], cold: [.55, .78, 1.08, 1.32, 1.48, 1.42, 1.15, 1.06, 1.05, .94, .7, .55], all: [1.03, 1, .99, .97, .96, .95, .98, .99, 1, 1.03, 1.05, 1.06] };
+// How busy each hour is, 8 am to 11 pm (sample)
+const HOURS = [.2, .5, .55, .5, .7, .9, .75, .6, .75, .95, 1.1, 1.25, 1.35, 1.2, .8, .35];
 // Dishes the sample makes rise or fall on their own, a little each week
 const DRIFT = { 'Vada Pao': 1.02, 'Garden Fresh Sandwich': .95, 'Sauteed Veggies': .95, 'Biscoff Latte': 1.05, 'Desi Macaroni': 1.03, 'Kurkure Momos': 1.04, 'Bombay Sandwich': .97, 'Potato Wedges': .97, 'Pesto Maggi': 1.03, 'Hummus Salad': .95, 'Hot Chocolate': 1.03 };
 
